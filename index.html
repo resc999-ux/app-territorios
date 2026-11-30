@@ -23,6 +23,9 @@
 </head>
 
 <body>
+  <!-- Contenedor estricto para impresión y renderizado del Formulario S-13 (al inicio para garantizar Hoja 1) -->
+  <div id="s13-print-render-target"></div>
+
   <div class="app-container">
 
     <!-- HEADER SUPERIOR -->
@@ -317,9 +320,6 @@
       </div>
     </div>
   </div>
-
-  <!-- Contenedor oculto estricto para renderizado de html2pdf -->
-  <div id="s13-print-render-target"></div>
 
   <!-- Contenedor de notificaciones Toast -->
   <div id="toast-container" class="toast-container"></div>

@@ -311,17 +311,11 @@
   }
 
   /**
-   * Genera y descarga el documento PDF mediante html2pdf.js
+   * Genera y descarga el documento PDF mediante html2pdf.js o diálogo de impresión
    */
   async function downloadS13PDF(options = {}) {
     const serviceYear = options.serviceYear || '2026';
     const pageIndex = options.pageIndex !== undefined ? options.pageIndex : -1; // -1 = todas las páginas
-
-    // 1. Verificar disponibilidad de html2pdf
-    if (typeof html2pdf === 'undefined') {
-      alert('La librería html2pdf.js aún se está cargando. Por favor, reintenta en unos instantes.');
-      return;
-    }
 
     const container = document.getElementById('s13-print-render-target');
     if (!container) {
@@ -329,7 +323,7 @@
       return;
     }
 
-    // 2. Traer datos reales desde Supabase o fallback
+    // Traer datos reales desde Supabase o fallback
     let rawHistorial = [];
     try {
       if (window.SupabaseService?.fetchHistorialS13) {
@@ -345,61 +339,90 @@
     const pages = processHistorialData(rawHistorial, fallbackManzanas, fallbackConductores);
     const pagesToExport = (pageIndex >= 0 && pageIndex < pages.length) ? [pages[pageIndex]] : pages;
 
-    // 3. Inyectar HTML y preparar contenedor en posición medible para html2canvas (capa superior visible para captura)
+    // 1. Inyectar HTML en contenedor posicionado en (0,0) por encima de todo
+    container.innerHTML = buildS13PagesHTML(pagesToExport, serviceYear);
     container.style.display = 'block';
+    container.style.visibility = 'visible';
+    container.style.opacity = '1';
     container.style.position = 'fixed';
-    container.style.top = '0';
-    container.style.left = '0';
+    container.style.top = '0px';
+    container.style.left = '0px';
     container.style.zIndex = '999999';
     container.style.width = '210mm';
-    container.style.height = 'auto';
     container.style.background = '#ffffff';
     container.style.color = '#000000';
-    container.style.opacity = '1';
-    container.style.pointerEvents = 'none';
+    container.style.margin = '0';
+    container.style.padding = '0';
 
-    container.innerHTML = buildS13PagesHTML(pagesToExport, serviceYear);
+    // Ajustar cada hoja para la captura exacta A4
+    container.querySelectorAll('.s13-sheet').forEach((sheet, idx, arr) => {
+      sheet.style.boxShadow = 'none';
+      sheet.style.margin = '0';
+      sheet.style.padding = '8mm 10mm 6mm 10mm';
+      sheet.style.width = '210mm';
+      sheet.style.height = '296mm';
+      sheet.style.boxSizing = 'border-box';
+      sheet.style.background = '#ffffff';
+      sheet.style.color = '#000000';
+      if (idx < arr.length - 1) {
+        sheet.style.pageBreakAfter = 'always';
+        sheet.style.breakAfter = 'page';
+      } else {
+        sheet.style.pageBreakAfter = 'auto';
+        sheet.style.breakAfter = 'auto';
+      }
+    });
 
-    // Esperar un ciclo para que el navegador dimensione el DOM y tablas antes del renderizado canvas
-    await new Promise(resolve => setTimeout(resolve, 250));
+    // Esperar un ciclo para que el navegador procese fuentes y tablas
+    await new Promise(resolve => setTimeout(resolve, 300));
 
-    // 4. Configurar html2pdf para formato A4 vertical exacto
     const pageSuffix = (pageIndex >= 0) ? `_Pagina_${pageIndex + 1}` : '_Completo';
-    const opt = {
-      margin: 0,
-      filename: `S-13_Registro_Asignacion_Territorio_${serviceYear}${pageSuffix}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: {
-        scale: 2, // Alta definición para texto nítido
-        useCORS: true,
-        letterRendering: true,
-        backgroundColor: '#ffffff',
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: {
-        unit: 'mm',
-        format: 'a4',
-        orientation: 'portrait'
-      },
-      pagebreak: { mode: ['css', 'legacy'], after: '.s13-sheet' }
-    };
 
-    return html2pdf()
-      .set(opt)
-      .from(container)
-      .save()
-      .then(() => {
-        container.style.display = 'none';
-        container.innerHTML = '';
+    if (typeof html2pdf !== 'undefined') {
+      const opt = {
+        margin: 0,
+        filename: `S-13_Registro_Asignacion_Territorio_${serviceYear}${pageSuffix}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+          scrollX: 0,
+          scrollY: 0,
+          x: 0,
+          y: 0,
+          windowWidth: 794
+        },
+        jsPDF: {
+          unit: 'mm',
+          format: 'a4',
+          orientation: 'portrait'
+        },
+        pagebreak: {
+          mode: ['css', 'legacy'],
+          after: '.s13-sheet'
+        }
+      };
+
+      try {
+        await html2pdf().set(opt).from(container).save();
         console.log('✅ PDF de Formulario S-13 generado y descargado exitosamente');
-      })
-      .catch(err => {
+      } catch (err) {
+        console.warn('html2pdf encontró un error, abriendo vista de impresión nativa:', err);
+        window.print();
+      } finally {
         container.style.display = 'none';
         container.innerHTML = '';
-        console.error('Error al generar PDF S-13:', err);
-        alert('Ocurrió un error al generar el PDF: ' + err.message);
-      });
+        container.removeAttribute('style');
+      }
+    } else {
+      window.print();
+      setTimeout(() => {
+        container.style.display = 'none';
+        container.innerHTML = '';
+        container.removeAttribute('style');
+      }, 1000);
+    }
   }
 
   /**

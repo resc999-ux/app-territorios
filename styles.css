@@ -1035,24 +1035,66 @@ body {
 
 /* Reglas nativas para Ctrl + P / Imprimir */
 @media print {
-  body * {
-    visibility: hidden !important;
+  @page {
+    size: A4 portrait;
+    margin: 0;
   }
-  #s13-print-render-target,
+
+  /* Ocultar toda la interfaz visual de la app para que no ocupe espacio ni cree páginas en blanco */
+  body > *:not(#s13-print-render-target),
+  .app-container,
+  .modal-overlay,
+  .toast-container,
+  header,
+  aside,
+  main {
+    display: none !important;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  #s13-print-render-target {
+    display: block !important;
+    visibility: visible !important;
+    position: static !important;
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   #s13-print-render-target * {
     visibility: visible !important;
   }
-  #s13-print-render-target {
-    position: static !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-  }
+
   .s13-sheet {
     box-shadow: none !important;
     margin: 0 !important;
+    padding: 6mm 10mm 4mm 10mm !important;
+    width: 210mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 285mm !important;
+    box-sizing: border-box !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
     page-break-after: always !important;
     break-after: page !important;
+  }
+
+  /* La última hoja NUNCA lleva salto de página para evitar hoja final en blanco */
+  .s13-sheet:last-child {
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 }
 

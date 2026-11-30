@@ -1410,7 +1410,9 @@
         window.print();
         setTimeout(() => {
           target.style.display = 'none';
-        }, 1000);
+          target.innerHTML = '';
+          target.removeAttribute('style');
+        }, 1500);
       } else {
         window.print();
       }
