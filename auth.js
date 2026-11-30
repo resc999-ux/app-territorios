@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Sistema de autenticación por contraseña para Control Territorial (Rojas)
  * - Opción B: Contraseña única diferenciada por rol
  *   · Clave de conductores -> acceso al mapa (sin S-13)
@@ -9,13 +9,13 @@
 window.AuthSystem = (function () {
 
   // --- USUARIOS (agregar o modificar aqui) --------------------------------
-  // Para agregar un nuevo admin, suma una entrada con rol: 'admin'
-  // La clave de conductores es compartida y abre SOLO el mapa
+  // Claves de administradores -> acceso completo + Reporte S-13
+  // Clave de conductores -> acceso al mapa y gestión de reparto
   const USERS = [
-    { nombre: 'Roman Suarez',      rol: 'admin',     password: 'roman2026'     },
-    { nombre: 'Mauricio Ghirardi', rol: 'admin',     password: 'mauricio2026'  },
-    { nombre: 'Direccion',         rol: 'admin',     password: 'direccion2026' },
-    { nombre: 'Conductores',       rol: 'conductor', password: 'rojas2026'     }
+    { nombre: 'Administrador',     rol: 'admin',     password: 'Adm2027'    },
+    { nombre: 'Administrador',     rol: 'admin',     password: 'adm2027'    },
+    { nombre: 'Conductores',       rol: 'conductor', password: 'rojas2027'  },
+    { nombre: 'Conductores',       rol: 'conductor', password: 'Rojas2027'  }
   ];
   // ------------------------------------------------------------------------
 
